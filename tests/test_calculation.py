@@ -1,0 +1,6 @@
+from bom.api import *
+
+def test_calcs(tmp_path,monkeypatch):
+ monkeypatch.setenv('BOM_DATABASE',str(tmp_path/'db')); pid=bom_project_add('p')['data']['id']; part={'part_id':'A','description':'rod','material':'steel','grade':'G','type':'R','quantity':2,'dimensions':{'diameter':10,'length':1000}}; assert bom_part_add(part,pid)['success']; part['part_id']='B'; assert bom_part_add(part,pid)['success']; g=bom_calculate(pid)['data']['groups'][0]; assert g['quantity']==4 and 'MISSING_WEIGHT_DATA' in g['exceptions'] and 'MISSING_PRICE_DATA' in g['exceptions']
+ assert bom_weight_table_manage('add',{'type':'R','grade':'G','dimensions':{'diameter':10},'unit_weight':'2.5','unit':'kg/m','source':'test','version':'1'})['success']; assert bom_price_manage('add',{'type':'R','grade':'G','price':'1.20','currency':'GBP','effective_date':'2020-01-01'})['success']; g=bom_calculate(pid)['data']['groups'][0]; assert g['required_weight_kg']=='10' and g['required_cost']=='12'
+ p=bom_procurement_calculate(pid)['data']['groups'][0]; assert len(p['alternatives'])==2 and p['selected'] is None; s=p['alternatives'][0]; assert s['purchase_quantity']==1 and s['purchase_weight_kg']=='15' and s['purchase_cost']=='18'; assert bom_procurement_calculate(pid,{p['group_key']:s['stock_id']})['data']['groups'][0]['selected']==s
